@@ -18,17 +18,19 @@ class YoloDetector:
 
     def __init__(
         self,
-        weights: str | Path = "yolo11n.pt",
+        weights: str | Path = "yolo11s.pt",
         device: int | str = 0,
-        conf: float = 0.25,) -> None:
+        conf: float = 0.25,
+        imgsz: int = 640) -> None:
 
         self.model = YOLO(weights)
         self.device = device
         self.conf = conf
+        self.imgsz = imgsz
 
     def detect(self,frame: np.ndarray) ->list[Detection]:
 
-        results = self.model.predict(frame,conf=self.conf,device=self.device,verbose=False)
+        results = self.model.predict(frame,conf=self.conf,device=self.device,imgsz = self.imgsz,verbose=False)
 
         result = results[0]
         boxes = result.boxes
