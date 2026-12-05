@@ -1,0 +1,9 @@
+LICENSE
+README.md
+pyproject.toml
+src/dashcam_perception/__init__.py
+src/dashcam_perception.egg-info/PKG-INFO
+src/dashcam_perception.egg-info/SOURCES.txt
+src/dashcam_perception.egg-info/dependency_links.txt
+src/dashcam_perception.egg-info/requires.txt
+src/dashcam_perception.egg-info/top_level.txt
