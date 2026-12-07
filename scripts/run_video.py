@@ -1,27 +1,43 @@
 from __future__ import annotations
+from contextlib import ExitStack
 
 import time
 from pathlib import Path
+import argparse
 
 from dashcam_perception.detector import YoloDetector
 from dashcam_perception.video import VideoWriter,VideoReader
 from dashcam_perception.visualizer import Visualizer
 from dashcam_perception.profiling import StageTimer
 
-def main() -> None:
-    input_path = Path("data/dashcam_sample.mp4")
-    output_path = Path("outputs/dashcam_sample_out.mp4")
+def parse_args() -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description="Dashcam video üzerinde nesne tespiti",)
+    parser.add_argument("--input",type=Path,required=True,help="Girdi videosunun yolu",)
+    parser.add_argument("--weights",type=str,default="yolo11s.pt",help="Kullanılacak model ağırlık dosyası",)
+    parser.add_argument("--imgsz",type=int,default=960,help="Çıkarım resim boyutu",)
+    parser.add_argument("--conf",type=float,default=0.25,help="Güven eşik değeri",)
+    parser.add_argument("--save-video",type=Path,default=None,help="Verilirse çıktı videosunun kaydedileceği yol.",)
 
-    detector = YoloDetector(weights="yolo11s.pt",imgsz=960)
+    return parser.parse_args()
+
+
+
+def main() -> None:
+    args = parse_args()
+    
+    detector = YoloDetector(weights=args.weights,imgsz=args.imgsz,conf=args.conf)
     visualizer = Visualizer()
 
     timer = StageTimer()
     frame_idx = 0
     t_start = time.perf_counter()
-    
-    with (VideoReader(input_path) as reader,
-          VideoWriter(output_path,reader.fps,reader.size) as writer,
-          ):
+
+    with ExitStack() as stack:
+        reader = stack.enter_context(VideoReader(args.input))
+        writer = None
+
+        if args.save_video is not None:
+            writer = stack.enter_context(VideoWriter(args.save_video,reader.fps,reader.size))
 
         frames = iter(reader)
 
@@ -32,8 +48,11 @@ def main() -> None:
                 break
 
             with timer.measure("detect"): detections = detector.detect(frame)
-            with timer.measure("draw"): annotated = visualizer.draw_detections(frame,detections)
-            with timer.measure("write"): writer.write(annotated)
+
+            if writer is not None:
+                with timer.measure("draw"): annotated = visualizer.draw_detections(frame,detections)
+                with timer.measure("write"): writer.write(annotated)
+                
 
             frame_idx +=1
             if frame_idx % 30 == 0:
