@@ -10,3 +10,4 @@ mlruns/
 *.pt
 *.onnx
 *.engine
+*.egg-info/
