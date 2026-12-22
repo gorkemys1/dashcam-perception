@@ -1,0 +1,63 @@
+from __future__ import annotations
+
+import pytest
+
+from dashcam_perception.metrics import CoverageMeter, FlipCounter
+from dashcam_perception.tracker import Track
+
+NAMES = {2: "car", 7: "truck"}
+
+
+def make_track(track_id: int, class_id: int) -> Track:
+    return Track(
+        track_id=track_id,
+        xyxy=(0.0, 0.0, 10.0, 10.0),
+        class_id=class_id,
+        class_name=NAMES[class_id],
+        confidence=0.8,
+    )
+
+
+def test_flip_counter_counts_each_class_change() -> None:
+    counter = FlipCounter()
+
+    for class_id in (2, 7, 7, 2):
+        counter.update([make_track(track_id=1, class_id=class_id)])
+
+    assert counter.total == 2
+
+
+def test_flip_counter_keeps_ids_separate() -> None:
+    counter = FlipCounter()
+
+    for _ in range(3):
+        counter.update([make_track(track_id=1, class_id=2), make_track(track_id=2, class_id=7)])
+
+    assert counter.total == 0
+
+
+def test_flip_counter_remembers_class_across_missing_frames() -> None:
+    counter = FlipCounter()
+
+    counter.update([make_track(track_id=1, class_id=2)])
+    counter.update([])
+    counter.update([make_track(track_id=1, class_id=7)])
+
+    assert counter.total == 1
+
+
+def test_coverage_accumulates_over_frames() -> None:
+    meter = CoverageMeter()
+
+    meter.update(n_detected=10, n_tracked=8)
+    meter.update(n_detected=10, n_tracked=4)
+
+    assert meter.ratio == pytest.approx(0.6)
+
+
+def test_coverage_is_zero_without_detections() -> None:
+    meter = CoverageMeter()
+
+    meter.update(n_detected=0, n_tracked=0)
+
+    assert meter.ratio == 0.0

@@ -32,7 +32,12 @@ class YoloDetector:
     def detect(self, frame: np.ndarray) -> list[Detection]:
 
         results = self.model.predict(
-            frame, conf=self.conf, device=self.device, imgsz=self.imgsz, verbose=False
+            frame,
+            conf=self.conf,
+            device=self.device,
+            imgsz=self.imgsz,
+            agnostic_nms=True,  # ayni nesneye farkli siniflardan cift kutu cikmasin
+            verbose=False,
         )
 
         result = results[0]
