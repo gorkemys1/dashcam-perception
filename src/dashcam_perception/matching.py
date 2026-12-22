@@ -40,7 +40,7 @@ def match_boxes(
     used_predictions = set()
     used_truths = set()
 
-    for score, i, j in pairs:
+    for _score, i, j in pairs:
         if i in used_predictions or j in used_truths:
             continue
         matches.append((i, j))
