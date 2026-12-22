@@ -16,10 +16,12 @@ class Detection:
 
 
 class YoloDetector:
+    """YOLO ile tespit yapar. device=None ise GPU varsa GPU, yoksa CPU kullanilir."""
+
     def __init__(
         self,
         weights: str | Path = "yolo11s.pt",
-        device: int | str = 0,
+        device: int | str | None = None,
         conf: float = 0.25,
         imgsz: int = 640,
     ) -> None:

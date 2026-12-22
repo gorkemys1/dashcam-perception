@@ -46,6 +46,12 @@ def parse_args() -> argparse.Namespace:
         help="Güven eşik değeri",
     )
     parser.add_argument(
+        "--device",
+        type=str,
+        default=None,
+        help="Çalışma aygıtı: cpu, 0, 1... Verilmezse GPU varsa GPU, yoksa CPU.",
+    )
+    parser.add_argument(
         "--save-video",
         type=Path,
         default=None,
@@ -91,7 +97,9 @@ def parse_args() -> argparse.Namespace:
 def main() -> None:
     args = parse_args()
 
-    detector = YoloDetector(weights=args.weights, imgsz=args.imgsz, conf=args.conf)
+    detector = YoloDetector(
+        weights=args.weights, device=args.device, imgsz=args.imgsz, conf=args.conf
+    )
     visualizer = Visualizer()
     timer = StageTimer()
     tracker = None
