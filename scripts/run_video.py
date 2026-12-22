@@ -69,6 +69,18 @@ def parse_args() -> argparse.Namespace:
 
     return parser.parse_args()
 
+def count_flips(tracks: list[Track], last_class: dict[int,int]) -> int:
+    flips = 0
+
+    for track in tracks:
+        previous = last_class.get(track.track_id)
+
+        if previous is not None and previous != track.class_id:
+            flips +=1
+        
+        last_class[track.track_id] = track.class_id
+
+    return flips
 
 def main() -> None:
     args = parse_args()
