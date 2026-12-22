@@ -14,7 +14,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["ruff", "pytest"]
+dev = ["ruff==0.17.6", "pytest"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
