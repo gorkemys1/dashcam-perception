@@ -10,6 +10,9 @@ class ClassSmoother:
     """Her track_id için son N karedeki sınıf oylarından güven ağırlıklı çoğunluk sınıfını seçer."""
 
     def __init__(self, names: dict[int, str], window: int = 30, max_age: int = 60) -> None:
+        if window < 1:
+            raise ValueError(f"window en az 1 olmali, gelen: {window}")
+
         self._names = names
         self._window = window
         self._max_age = max_age

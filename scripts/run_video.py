@@ -7,7 +7,9 @@ from contextlib import ExitStack
 from pathlib import Path
 
 from dashcam_perception.detector import YoloDetector
+from dashcam_perception.metrics import CoverageMeter, FlipCounter
 from dashcam_perception.profiling import StageTimer
+from dashcam_perception.smoothing import ClassSmoother
 from dashcam_perception.tracker import ObjectTracker, Track
 from dashcam_perception.video import VideoReader, VideoWriter
 from dashcam_perception.visualizer import Visualizer
@@ -66,22 +68,24 @@ def parse_args() -> argparse.Namespace:
         default=0.4,
         help="Birincil eşleştirmede yüksek güvenli tespit sayılma eşiği.",
     )
+    parser.add_argument(
+        "--smooth",
+        action="store_true",
+        help="Sınıf etiketlerini iz boyunca yumuşat (--track gerektirir)",
+    )
+    parser.add_argument(
+        "--smooth-window",
+        type=int,
+        default=30,
+        help="Sınıf oylamasında kullanılacak kare sayısı.",
+    )
 
-    return parser.parse_args()
+    args = parser.parse_args()
 
+    if args.smooth and not args.track:
+        parser.error("--smooth için --track de gerekli")
 
-def count_flips(tracks: list[Track], last_class: dict[int, int]) -> int:
-    flips = 0
-
-    for track in tracks:
-        previous = last_class.get(track.track_id)
-
-        if previous is not None and previous != track.class_id:
-            flips += 1
-
-        last_class[track.track_id] = track.class_id
-
-    return flips
+    return args
 
 
 def main() -> None:
@@ -91,7 +95,11 @@ def main() -> None:
     visualizer = Visualizer()
     timer = StageTimer()
     tracker = None
+    smoother = None
 
+    raw_flips = FlipCounter()
+    smooth_flips = FlipCounter()
+    coverage = CoverageMeter()
     lifetimes: Counter[int] = Counter()
     frame_idx = 0
     t_start = time.perf_counter()
@@ -111,6 +119,9 @@ def main() -> None:
                 high_conf_det_threshold=args.track_high_conf,
             )
 
+        if args.smooth:
+            smoother = ClassSmoother(names=detector.names, window=args.smooth_window)
+
         frames = iter(reader)
 
         while True:
@@ -128,6 +139,13 @@ def main() -> None:
                 with timer.measure("track"):
                     tracks = tracker.update(detections)
                 lifetimes.update(t.track_id for t in tracks)
+                coverage.update(len(detections), len(tracks))
+                raw_flips.update(tracks)
+
+                if smoother is not None:
+                    with timer.measure("smooth"):
+                        tracks = smoother.update(tracks)
+                    smooth_flips.update(tracks)
 
             if writer is not None:
                 with timer.measure("draw"):
@@ -168,6 +186,10 @@ def main() -> None:
         short_lived = sum(1 for count in lifetimes.values() if count < SHORT_TRACK_FRAMES)
         print(f"Toplam benzersiz ID: {len(lifetimes)}")
         print(f"Kisa omurlu ID (<{SHORT_TRACK_FRAMES} kare): {short_lived}")
+        print(f"Kapsam (takip/tespit): {coverage.ratio:.1%}")
+        print(f"Sinif degisimi (ham): {raw_flips.total}")
+        if smoother is not None:
+            print(f"Sinif degisimi (yumusatilmis): {smooth_flips.total}")
 
 
 if __name__ == "__main__":

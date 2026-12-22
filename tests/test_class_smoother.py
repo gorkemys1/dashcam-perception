@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import pytest
+
 from dashcam_perception.smoothing import ClassSmoother
 from dashcam_perception.tracker import Track
 
@@ -85,3 +87,9 @@ def test_other_fields_are_preserved() -> None:
     assert result.xyxy == original.xyxy
     assert result.confidence == original.confidence
     assert result is not original
+
+
+@pytest.mark.parametrize("window", [0, -1])
+def test_window_below_one_is_rejected(window: int) -> None:
+    with pytest.raises(ValueError, match="window"):
+        ClassSmoother(NAMES, window=window)
