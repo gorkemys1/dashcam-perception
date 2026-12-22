@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import pytest
 
-from dashcam_perception.metrics import CoverageMeter, FlipCounter
+from dashcam_perception.metrics import CoverageMeter, DetectionScore, FlipCounter
 from dashcam_perception.tracker import Track
 
 NAMES = {2: "car", 7: "truck"}
@@ -61,3 +61,31 @@ def test_coverage_is_zero_without_detections() -> None:
     meter.update(n_detected=0, n_tracked=0)
 
     assert meter.ratio == 0.0
+
+
+def test_detection_score_counts_tp_fp_fn() -> None:
+    score = DetectionScore()
+
+    score.update(n_predictions=5, n_truths=4, n_matches=3)
+
+    assert (score.tp, score.fp, score.fn) == (3, 2, 1)
+    assert score.precision == pytest.approx(0.6)
+    assert score.recall == pytest.approx(0.75)
+
+
+def test_detection_score_accumulates_over_frames() -> None:
+    score = DetectionScore()
+
+    score.update(n_predictions=5, n_truths=4, n_matches=3)
+    score.update(n_predictions=1, n_truths=2, n_matches=1)
+
+    assert (score.tp, score.fp, score.fn) == (4, 2, 2)
+
+
+def test_detection_score_is_zero_without_boxes() -> None:
+    score = DetectionScore()
+
+    score.update(n_predictions=0, n_truths=0, n_matches=0)
+
+    assert score.precision == 0.0
+    assert score.recall == 0.0

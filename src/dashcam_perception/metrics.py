@@ -39,3 +39,37 @@ class CoverageMeter:
             return 0.0
 
         return self.tracked / self.detected
+
+
+class DetectionScore:
+    """Kareler boyunca doğru, uydurma ve kaçırılan tespitleri sayar."""
+
+    def __init__(self) -> None:
+        self.tp = 0
+        self.fp = 0
+        self.fn = 0
+
+    def update(self, n_predictions: int, n_truths: int, n_matches: int) -> None:
+
+        self.tp += n_matches
+        self.fp += n_predictions - n_matches
+        self.fn += n_truths - n_matches
+
+    @property
+    def precision(self) -> float:
+
+        total = self.fp + self.tp
+
+        if total == 0:
+            return 0.0
+
+        return self.tp / total
+
+    @property
+    def recall(self) -> float:
+
+        total = self.tp + self.fn
+        if total == 0:
+            return 0.0
+
+        return self.tp / total
