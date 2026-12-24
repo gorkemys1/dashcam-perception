@@ -45,5 +45,5 @@ A: `--track-activation 0.5 --track-high-conf 0.4`, B: `0.7 / 0.6`.
 - **Yumuşatma:** Düzeltmeden sonra sınıf değişimini A'da 43'ten 6'ya, B'de 18'den 1'e indiriyor; maliyeti ihmal edilebilir.
 - **Varsayılan A:** B, A'nın takip ettiği kutuların yaklaşık üçte birini kaybediyor. Çarpışma uyarısında araç kaçırmak, fazladan kısa izden daha kötüdür.
 - **FPS farkları tek koşuluktur** ve hız kazancı ya da kaybı olarak yorumlanmamalıdır.
-- **Kapsam doğruluk değildir:** Takip edilmeyen kutuların kaçının yanlış tespit olduğu bilinmiyor; bunun için etiketli veri gerekir.
+- **Kapsam doğruluk değildir:** Takip edilmeyen kutuların kaçının yanlış tespit olduğu bilinmiyor; bunun için etiketli veri gerekir. Etiketli ölçüm: [kitti_evaluation.md](kitti_evaluation.md).
 - **Kalan hatalar:** Çöp konteyneri `car` olarak sabitleniyor (COCO'da bu sınıf yok). Uzaktaki kamyon bir süre `bus` kalıp sonra `truck` oluyor.
