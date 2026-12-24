@@ -39,6 +39,24 @@ def covered_ratio(box: Box, region: Box) -> float:
     return w * h / area if area > 0 else 0.0
 
 
+def find_ignored(
+    predictions: list[Box],
+    matched: set[int],
+    objects: list[KittiObject],
+    threshold: float = 0.5,
+) -> set[int]:
+    """Açıkta kalan ve etiketsiz bölgeye düşen tahminlerin indeksleri.
+
+    Önce eşleştir, sonra ele: gerçek bir araçla eşleşen tahmin (matched) asla atılmaz.
+    """
+    regions = [o.xyxy for o in objects if o.type in KITTI_IGNORED]
+    return {
+        i
+        for i, box in enumerate(predictions)
+        if i not in matched and any(covered_ratio(box, r) >= threshold for r in regions)
+    }
+
+
 @dataclass
 class VehicleEvaluator:
     """Araç tespitlerini KITTI etiketleriyle kare kare karşılaştırır."""
@@ -55,19 +73,12 @@ class VehicleEvaluator:
 
     def update(self, predictions: list[Box], objects: list[KittiObject]) -> None:
         truths = [o for o in objects if o.type in KITTI_VEHICLES]
-        ignored = [o.xyxy for o in objects if o.type in KITTI_IGNORED]
 
         matches = match_boxes(predictions, [t.xyxy for t in truths], self.iou_threshold)
-        matched_predictions = {i for i, _ in matches}
         matched_truths = {j for _, j in matches}
 
-        # Once eslestir, sonra ele: gercek bir aracla eslesen tahmin asla atilmaz.
-        n_ignored = sum(
-            i not in matched_predictions
-            and any(covered_ratio(box, region) >= self.ignore_threshold for region in ignored)
-            for i, box in enumerate(predictions)
-        )
-        self.score.update(len(predictions) - n_ignored, len(truths), len(matches))
+        ignored = find_ignored(predictions, {i for i, _ in matches}, objects, self.ignore_threshold)
+        self.score.update(len(predictions) - len(ignored), len(truths), len(matches))
 
         # Uydurma kutunun gercek mesafesi yoktur; bu yuzden aralik bazinda yalniz recall anlamli.
         for name, (near, far) in DISTANCE_BINS.items():

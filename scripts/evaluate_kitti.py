@@ -15,6 +15,7 @@ from dashcam_perception.evaluation import (
 )
 from dashcam_perception.kitti import KittiSequence
 from dashcam_perception.tracker import ObjectTracker
+from dashcam_perception.tracking_evaluation import TrackingEvaluator
 
 KITTI_FPS = 10.0
 
@@ -60,6 +61,22 @@ def print_near_table(evaluators: dict[str, VehicleEvaluator]) -> None:
         print(f"{group:<16}{cells}")
 
 
+def print_tracking_table(evaluators: dict[str, TrackingEvaluator]) -> None:
+    print("\nKimlik takibi")
+    print(
+        f"{'':<20}{'IDF1':>8}{'IDP':>8}{'IDR':>8}{'MOTA':>8}{'ID degisimi':>13}{'Kopma':>8}"
+        f"{'Cogu takipli / arac':>22}"
+    )
+    for name, ev in evaluators.items():
+        m = ev.summary()
+        vehicles = m["MT"] + m["PT"] + m["ML"]
+        tracked = f"{m['MT']} / {vehicles}"
+        print(
+            f"{name:<20}{m['IDF1']:>8.1%}{m['IDP']:>8.1%}{m['IDR']:>8.1%}{m['MOTA']:>8.1%}"
+            f"{m['IDSW']:>13}{m['Frag']:>8}{tracked:>22}"
+        )
+
+
 def main() -> None:
     args = parse_args()
 
@@ -68,6 +85,7 @@ def main() -> None:
         weights=args.weights, device=args.device, imgsz=args.imgsz, conf=args.conf
     )
     evaluators = {name: VehicleEvaluator() for name in ("Yalniz YOLO", *TRACKER_CONFIGS)}
+    tracking = {name: TrackingEvaluator() for name in TRACKER_CONFIGS}
 
     for name in names:
         sequence = KittiSequence(args.root, name)
@@ -93,13 +111,19 @@ def main() -> None:
             outputs.update({label: t.update(detections) for label, t in trackers.items()})
 
             for label, items in outputs.items():
-                boxes = [x.xyxy for x in items if x.class_name in COCO_VEHICLES]
-                evaluators[label].update(boxes, objects)
+                vehicles = [x for x in items if x.class_name in COCO_VEHICLES]
+                evaluators[label].update([v.xyxy for v in vehicles], objects)
+                if label in tracking:
+                    tracking[label].update(vehicles, objects)
+
+        for evaluator in tracking.values():
+            evaluator.finish_sequence()
 
         print(f"{name}: {len(sequence)} kare tamam", flush=True)
 
     print_table(evaluators)
     print_near_table(evaluators)
+    print_tracking_table(tracking)
 
 
 if __name__ == "__main__":
