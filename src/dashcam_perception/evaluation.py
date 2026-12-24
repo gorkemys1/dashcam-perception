@@ -14,6 +14,18 @@ KITTI_IGNORED = frozenset({DONT_CARE, "Tram", "Misc"})
 
 DISTANCE_BINS = {"0-20 m": (0.0, 20.0), "20-40 m": (20.0, 40.0), "40+ m": (40.0, float("inf"))}
 
+NEAR_DISTANCE = 20.0
+VISIBILITY_GROUPS = ("tam gorunen", "kismen kapali", "cok kapali", "bilinmiyor", "kadraj disi")
+
+
+def visibility_group(obj: KittiObject) -> str:
+    """Aracın ne kadar göründüğü. Kadrajdan taşan araçlar kapanmasına bakılmadan ayrılır."""
+    if obj.truncated > 0:
+        return "kadraj disi"
+    if obj.occluded in (0, 1, 2):
+        return VISIBILITY_GROUPS[obj.occluded]
+    return "bilinmiyor"
+
 
 def covered_ratio(box: Box, region: Box) -> float:
     """Kutunun ne kadarının bölgenin içinde kaldığı (0.0 - 1.0).
@@ -37,6 +49,9 @@ class VehicleEvaluator:
     by_distance: dict[str, DetectionScore] = field(
         default_factory=lambda: {name: DetectionScore() for name in DISTANCE_BINS}
     )
+    near_by_visibility: dict[str, DetectionScore] = field(
+        default_factory=lambda: {name: DetectionScore() for name in VISIBILITY_GROUPS}
+    )
 
     def update(self, predictions: list[Box], objects: list[KittiObject]) -> None:
         truths = [o for o in objects if o.type in KITTI_VEHICLES]
@@ -59,3 +74,9 @@ class VehicleEvaluator:
             in_bin = {j for j, t in enumerate(truths) if near <= t.location[2] < far}
             n_found = len(in_bin & matched_truths)
             self.by_distance[name].update(n_found, len(in_bin), n_found)
+
+        # Yakindaki araclari neden kaciriyoruz? Gorunurluge gore ayir.
+        for j, t in enumerate(truths):
+            if 0.0 <= t.location[2] < NEAR_DISTANCE:
+                found = int(j in matched_truths)
+                self.near_by_visibility[visibility_group(t)].update(found, 1, found)

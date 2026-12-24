@@ -6,7 +6,13 @@ from pathlib import Path
 import cv2 as cv
 
 from dashcam_perception.detector import YoloDetector
-from dashcam_perception.evaluation import COCO_VEHICLES, DISTANCE_BINS, VehicleEvaluator
+from dashcam_perception.evaluation import (
+    COCO_VEHICLES,
+    DISTANCE_BINS,
+    NEAR_DISTANCE,
+    VISIBILITY_GROUPS,
+    VehicleEvaluator,
+)
 from dashcam_perception.kitti import KittiSequence
 from dashcam_perception.tracker import ObjectTracker
 
@@ -40,6 +46,18 @@ def print_table(evaluators: dict[str, VehicleEvaluator]) -> None:
             f"{name:<20}{s.tp:>8}{s.fp:>8}{s.fn:>8}{s.precision:>9.1%}{s.recall:>9.1%}"
             f"  |        {by_bin}"
         )
+
+
+def print_near_table(evaluators: dict[str, VehicleEvaluator]) -> None:
+    print(f"\nYakin araclar (<{NEAR_DISTANCE:.0f} m), gorunurluge gore: bulunan / toplam (recall)")
+    print(f"{'':<16}" + "".join(f"{name:>26}" for name in evaluators))
+
+    for group in VISIBILITY_GROUPS:
+        cells = ""
+        for ev in evaluators.values():
+            s = ev.near_by_visibility[group]
+            cells += f"{f'{s.tp} / {s.tp + s.fn} ({s.recall:.1%})':>26}"
+        print(f"{group:<16}{cells}")
 
 
 def main() -> None:
@@ -81,6 +99,7 @@ def main() -> None:
         print(f"{name}: {len(sequence)} kare tamam", flush=True)
 
     print_table(evaluators)
+    print_near_table(evaluators)
 
 
 if __name__ == "__main__":
