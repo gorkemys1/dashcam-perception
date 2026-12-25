@@ -73,3 +73,35 @@ class DetectionScore:
             return 0.0
 
         return self.tp / total
+
+
+class DistanceError:
+    """Tahmin edilen ve gerçek mesafeler arasındaki ortalama hata"""
+
+    def __init__(self) -> None:
+        self.count = 0
+        self._absolute_sum = 0.0
+        self._relative_sum = 0.0
+
+    def update(self, predicted: float, actual: float) -> None:
+
+        abs_err = abs(predicted - actual)
+        rel_err = abs_err / actual
+        self.count += 1
+        self._absolute_sum += abs_err
+        self._relative_sum += rel_err
+
+    @property
+    def mae(self) -> float:
+
+        if self.count == 0:
+            return 0.0
+
+        return self._absolute_sum / self.count
+
+    @property
+    def relative(self) -> float:
+        if self.count == 0:
+            return 0.0
+
+        return self._relative_sum / self.count
