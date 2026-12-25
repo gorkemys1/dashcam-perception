@@ -42,12 +42,15 @@ def main() -> None:
                 else:
                     errors[current].update(predicted, actual)
 
-    print(f"{'Mesafe (m)':<12}{'Arac':>8}{'MAE (m)':>10}{'Goreli':>9}{'Hesaplanamayan':>16}")
+    print(
+        f"{'Mesafe (m)':<12}{'Arac':>8}{'MAE (m)':>10}{'Medyan (m)':>12}"
+        f"{'Goreli':>9}{'Hesaplanamayan':>16}"
+    )
     for (near, far), error in errors.items():
         name = f"{near:.0f}+" if far == float("inf") else f"{near:.0f}-{far:.0f}"
         print(
-            f"{name:<12}{error.count:>8}{error.mae:>10.2f}{error.relative:>9.1%}"
-            f"{impossible[near, far]:>16}"
+            f"{name:<12}{error.count:>8}{error.mae:>10.2f}{error.median:>12.2f}"
+            f"{error.relative:>9.1%}{impossible[near, far]:>16}"
         )
 
 

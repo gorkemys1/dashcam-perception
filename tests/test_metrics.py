@@ -115,3 +115,17 @@ def test_distance_error_divides_by_number_of_measurements() -> None:
 
     assert error.mae == pytest.approx(2.0)
     assert error.relative == pytest.approx(0.20)
+
+
+def test_median_is_not_affected_by_one_huge_error() -> None:
+    error = DistanceError()
+
+    for predicted in (12.0, 13.0, 13.0, 14.0, 7010.0):
+        error.update(predicted=predicted, actual=10.0)
+
+    assert error.median == pytest.approx(3.0)
+    assert error.mae > 1000
+
+
+def test_median_is_zero_without_measurements() -> None:
+    assert DistanceError().median == 0.0
