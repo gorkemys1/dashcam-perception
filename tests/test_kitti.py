@@ -1,11 +1,12 @@
 from __future__ import annotations
 
+import math
 from pathlib import Path
 
 import numpy as np
 import pytest
 
-from dashcam_perception.kitti import KittiSequence, load_labels, load_projection
+from dashcam_perception.kitti import KittiObject, KittiSequence, load_labels, load_projection
 
 CAR = "0 3 Car 0 1 -1.79 296.7 161.7 455.2 292.3 1.5 1.6 4.0 -4.5 1.8 13.4 -2.1"
 DONT_CARE = "2 -1 DontCare -1 -1 -10 219.3 188.4 245.5 218.5 -1000 -1000 -1000 -10 -1 -1 -1"
@@ -62,3 +63,27 @@ def test_broken_label_line_is_rejected(tmp_path: Path) -> None:
 def test_missing_sequence_is_reported(root: Path) -> None:
     with pytest.raises(FileNotFoundError):
         KittiSequence(root, "9999")
+
+
+@pytest.mark.parametrize(
+    ("rotation_y", "expected"),
+    [
+        (0.0, 19.0),  # yan duruyor: genisligin yarisi (1 m) one tasar
+        (math.pi / 2, 18.0),  # bize arkasi/onu donuk: uzunlugun yarisi (2 m)
+        (-math.pi / 2, 18.0),
+    ],
+)
+def test_nearest_z_depends_on_orientation(rotation_y: float, expected: float) -> None:
+    car = KittiObject(
+        frame=0,
+        track_id=0,
+        type="Car",
+        truncated=0,
+        occluded=0,
+        xyxy=(0.0, 0.0, 10.0, 10.0),
+        location=(0.0, 1.5, 20.0),
+        dimensions=(1.5, 2.0, 4.0),
+        rotation_y=rotation_y,
+    )
+
+    assert car.nearest_z == pytest.approx(expected)

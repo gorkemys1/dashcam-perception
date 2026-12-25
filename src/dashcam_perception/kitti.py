@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import math
 from collections import defaultdict
 from dataclasses import dataclass
 from pathlib import Path
@@ -20,11 +21,22 @@ class KittiObject:
     occluded: int
     xyxy: tuple[float, float, float, float]
     location: tuple[float, float, float]  # kamera ekseninde metre: x sag, y asagi, z ileri
+    dimensions: tuple[float, float, float] = (0.0, 0.0, 0.0)  # metre: yukseklik, genislik, uzunluk
+    rotation_y: float = 0.0  # radyan; 0 ise arac kameranin sagina bakiyor
 
     @property
     def is_dont_care(self) -> bool:
         """DontCare: etiketlenmemis bolge. Buradaki tahminler hata sayilmamali."""
         return self.type == DONT_CARE
+
+    @property
+    def nearest_z(self) -> float:
+        """Aracın bize en yakın noktasının ileri mesafesi. location ise aracın ortasıdır."""
+        _, width, length = self.dimensions
+        half_depth = (
+            abs(math.sin(self.rotation_y)) * length + abs(math.cos(self.rotation_y)) * width
+        ) / 2
+        return self.location[2] - half_depth
 
 
 def load_labels(path: Path) -> dict[int, list[KittiObject]]:
@@ -46,7 +58,9 @@ def load_labels(path: Path) -> dict[int, list[KittiObject]]:
             truncated=int(f[3]),
             occluded=int(f[4]),
             xyxy=(float(f[6]), float(f[7]), float(f[8]), float(f[9])),
+            dimensions=(float(f[10]), float(f[11]), float(f[12])),
             location=(float(f[13]), float(f[14]), float(f[15])),
+            rotation_y=float(f[16]),
         )
         by_frame[obj.frame].append(obj)
 

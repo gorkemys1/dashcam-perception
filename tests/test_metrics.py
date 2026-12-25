@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import pytest
 
-from dashcam_perception.metrics import CoverageMeter, DetectionScore, FlipCounter
+from dashcam_perception.metrics import CoverageMeter, DetectionScore, DistanceError, FlipCounter
 from dashcam_perception.tracker import Track
 
 NAMES = {2: "car", 7: "truck"}
@@ -89,3 +89,43 @@ def test_detection_score_is_zero_without_boxes() -> None:
 
     assert score.precision == 0.0
     assert score.recall == 0.0
+
+
+def test_distance_error_averages_absolute_and_relative() -> None:
+    error = DistanceError()
+
+    error.update(predicted=9.0, actual=10.0)
+    error.update(predicted=44.0, actual=40.0)
+
+    assert error.count == 2
+    assert error.mae == pytest.approx(2.5)
+    assert error.relative == pytest.approx(0.10)
+
+
+def test_distance_error_is_zero_without_measurements() -> None:
+    assert DistanceError().mae == 0.0
+    assert DistanceError().relative == 0.0
+
+
+def test_distance_error_divides_by_number_of_measurements() -> None:
+    error = DistanceError()
+
+    for _ in range(3):
+        error.update(predicted=12.0, actual=10.0)
+
+    assert error.mae == pytest.approx(2.0)
+    assert error.relative == pytest.approx(0.20)
+
+
+def test_median_is_not_affected_by_one_huge_error() -> None:
+    error = DistanceError()
+
+    for predicted in (12.0, 13.0, 13.0, 14.0, 7010.0):
+        error.update(predicted=predicted, actual=10.0)
+
+    assert error.median == pytest.approx(3.0)
+    assert error.mae > 1000
+
+
+def test_median_is_zero_without_measurements() -> None:
+    assert DistanceError().median == 0.0
