@@ -2,9 +2,8 @@ from __future__ import annotations
 
 import pytest
 
-from dashcam_perception.metrics import CoverageMeter, DetectionScore, FlipCounter
+from dashcam_perception.metrics import CoverageMeter, DetectionScore, DistanceError, FlipCounter
 from dashcam_perception.tracker import Track
-from dashcam_perception.metrics import DistanceError
 
 NAMES = {2: "car", 7: "truck"}
 
